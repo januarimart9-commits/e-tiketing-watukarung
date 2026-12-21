@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verifikasi Keaslian Tiket - Disparpora Kabupaten Pacitan</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f4f6;color:#20252b;font-family:Arial,sans-serif;padding:16px}
+.card{max-width:390px;margin:0 auto;background:#fff;border-radius:12px;box-shadow:0 4px 18px #15202b12;overflow:hidden}
+.head{display:flex;align-items:center;gap:10px;padding:14px;border-bottom:1px solid #eee;font-size:11px;color:#777}
+.logo{width:34px;height:34px;object-fit:contain}.brand{font-weight:700;color:#222;font-size:11px}
+.status{text-align:center;padding:20px 14px 12px}.check{font-size:42px;line-height:1;color:#16834b}.pill{display:inline-block;background:#16834b;color:#fff;border-radius:20px;padding:4px 12px;font-size:9px;font-weight:bold;margin:6px 0}
+h1{font-size:18px;margin:5px 0 8px}.sub{font-size:11px;color:#888;margin:0}
+.rows{padding:12px 14px 6px}.row{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #eee;padding:9px 0;font-size:11px}.row span:first-child{color:#777}.row b{text-align:right;overflow-wrap:anywhere}
+.section{font-size:10px;color:#777;margin:14px 0 6px}.detail{display:flex;justify-content:space-between;padding:8px 0;font-size:11px;border-bottom:1px solid #eee}
+.warn{margin:12px 14px 18px;background:#fff4cc;color:#765516;padding:10px;border-radius:6px;font-size:10px;line-height:1.5}
+.foot{text-align:center;background:#fafbfc;padding:14px;color:#999;font-size:9px;line-height:1.6;overflow-wrap:anywhere}
+.invalid .check{color:#c0392b}.invalid .pill{background:#c0392b}
+.loading{text-align:center;padding:35px 15px;color:#777;font-size:12px}
+</style></head>
+<body><main class="card" id="card">
+<header class="head"><div style="font-size:27px">🏛️</div><div>Verifikasi Keaslian Tiket<br><span class="brand">Disparpora Kabupaten Pacitan</span></div></header>
+<div id="content" class="loading">Memeriksa data tiket...</div>
+</main>
+<script>
+const pathPart=location.pathname.split('/').filter(Boolean).pop()||'';\nconst uuid=new URLSearchParams(location.search).get('id')||((pathPart&&pathPart!=='verifikasi.html')?decodeURIComponent(pathPart):'');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'Rp '+Number(n||0).toLocaleString('id-ID');
+async function load(){
+ const box=document.getElementById('content');
+ if(!uuid){box.innerHTML='<div class="loading">Kode tiket tidak ditemukan.</div>';return;}
+ try{
+  const r=await fetch('/api/verify/'+encodeURIComponent(uuid));
+  const d=await r.json();
+  if(!r.ok||!d.valid) throw new Error(d.error||'Kode tiket tidak terdaftar dalam sistem resmi.');
+  const t=d.ticket;
+  box.innerHTML=`<section class="status"><div class="check">✓</div><div class="pill">TIKET ASLI</div><h1>TIKET ASLI</h1><p class="sub">Tiket ini terdaftar di sistem resmi.</p></section>
+  <section class="rows">
+   <div class="row"><span>Destinasi</span><b>Pantai Watu Karung</b></div>
+   <div class="row"><span>Tanggal</span><b>${esc(t.issuedDate)}</b></div>
+   <div class="row"><span>No. Transaksi</span><b>${esc(t.transactionId)}</b></div>
+   <div class="row"><span>No. Seri Tiket</span><b>${esc(t.serial)}</b></div>
+   <div class="row"><span>Kode Unik</span><b>${esc(t.uuid)}</b></div>
+   <div class="row"><span>Jenis</span><b>Etiketing / Online</b></div>
+   <div class="section">RINCIAN TIKET</div>
+   <div class="detail"><span>Tiket Dewasa (Tiket Wisata)</span><b>1</b></div>
+  </section><div class="warn">Pastikan destinasi, tanggal, nomor seri, dan kode unik di atas sesuai dengan tiket fisik Anda. Jika tidak cocok, kemungkinan tiket telah diubah atau palsu.</div>
+  <footer class="foot">© ${new Date().getFullYear()} Disparpora Kabupaten Pacitan<br>${esc(t.uuid)}</footer>`;
+ }catch(e){
+  document.getElementById('card').classList.add('invalid');
+  box.innerHTML=`<section class="status"><div class="check">✕</div><div class="pill">TIKET TIDAK VALID</div><h1>TIKET TIDAK DITEMUKAN</h1><p class="sub">${esc(e.message)}</p></section><div class="warn">Kode ini tidak cocok dengan data tiket resmi. Silakan hubungi petugas/pengelola tiket.</div><footer class="foot">Kode diperiksa: ${esc(uuid)}</footer>`;
+ }
+}
+load();
+</script></body></html>
